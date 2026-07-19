@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📝 امتحان حل المعادلات التربيعية بالتمثيل البياني (2-2)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Cairo', sans-serif; }
+        body.en-mode { font-family: 'Inter', sans-serif; }
+        .correct { background-color: #dcfce7 !important; border-color: #16a34a !important; }
+        .incorrect { background-color: #fee2e2 !important; border-color: #dc2626 !important; }
+        .formula { font-family: 'Times New Roman', serif; direction: ltr; display: inline-block; font-style: italic; }
+        .timer-warning { color: #dc2626 !important; animation: pulse 1s infinite; }
+        @keyframes pulse { 50% { opacity: 0.7; } }
+        @media print { 
+            .no-print { display: none !important; } 
+            body { background: white; color: black; }
+            .answer-box { display: block !important; color: #166534 !important; }
+            #results-panel { display: block !important; box-shadow: none; border: 2px solid #000; }
+        }
+        .success-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-weight: bold; font-size: 0.875rem; }
+        .grade-excellent { background: #dcfce7; color: #166534; }
+        .grade-good { background: #fef3c7; color: #92400e; }
+        .grade-pass { background: #dbeafe; color: #1e40af; }
+        .grade-fail { background: #fee2e2; color: #991b1b; }
+        .lang-switch {
+            position: fixed; top: 16px; left: 16px; z-index: 100;
+            background: white; padding: 6px; border-radius: 30px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15); display: flex; gap: 4px;
+            border: 2px solid #8b5cf6;
+        }
+        [dir="ltr"] .lang-switch { left: auto; right: 16px; }
+        .lang-btn {
+            padding: 6px 14px; border-radius: 20px; cursor: pointer; font-weight: bold;
+            transition: all 0.3s; border: none; font-size: 0.875rem;
+            background: transparent; color: #6b7280;
+        }
+        .lang-btn.active { background: #8b5cf6; color: white; box-shadow: 0 2px 6px rgba(139,92,246,0.4); }
+        .lang-btn:hover:not(.active) { background: #f5f3ff; color: #8b5cf6; }
+        .shuffle-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #f59e0b, #ef4444);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 p-4 md:p-8 min-h-screen">
+
+    <div class="lang-switch no-print">
+        <button type="button" class="lang-btn active" onclick="setLanguage('ar')" id="btn-ar">عربي</button>
+        <button type="button" class="lang-btn" onclick="setLanguage('en')" id="btn-en">EN</button>
+    </div>
+
+    <div id="timer-container" class="max-w-4xl mx-auto mb-4 text-center no-print">
+        <div class="bg-white p-4 rounded-xl shadow-md inline-block border-2 border-purple-100">
+            <span class="text-gray-600 ml-2" data-ar="⏱️ الوقت المتبقي:" data-en="⏱️ Time Remaining:">⏱️ الوقت المتبقي:</span>
+            <span id="timer" class="text-2xl font-bold text-purple-600 font-mono">60:00</span>
+            <span class="shuffle-badge" data-ar="🔀 أسئلة عشوائية" data-en="🔀 Random Questions">🔀 أسئلة عشوائية</span>
+        </div>
+    </div>
+
+    <div class="max-w-4xl mx-auto mb-6 flex flex-wrap gap-3 justify-center no-print">
+        <button type="button" onclick="toggleAnswers()" class="bg-purple-600 hover:bg-purple-700 text-white px-5 py-2 rounded-lg font-medium transition shadow cursor-pointer" data-ar="👁️ إظهار / إخفاء الإجابات" data-en="👁️ Show / Hide Answers">👁️ إظهار / إخفاء الإجابات</button>
+        <button type="button" onclick="window.print()" class="bg-gray-800 hover:bg-gray-900 text-white px-5 py-2 rounded-lg font-medium transition shadow cursor-pointer" data-ar="🖨️ طباعة / PDF" data-en="🖨️ Print / PDF">🖨️ طباعة / PDF</button>
+        <button type="button" onclick="reshuffleExam()" class="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white px-5 py-2 rounded-lg font-medium transition shadow cursor-pointer" data-ar="🔀 إعادة خلط الأسئلة" data-en="🔀 Reshuffle Questions">🔀 إعادة خلط الأسئلة</button>
+    </div>
+
+    <header class="max-w-4xl mx-auto bg-white p-6 rounded-xl shadow-md mb-8 border-r-4 border-purple-600">
+        <div class="text-center">
+            <h1 class="text-2xl md:text-3xl font-bold text-gray-900 mb-2" data-ar="📝 امتحان حل المعادلات التربيعية بالتمثيل البياني (2-2)" data-en="📝 Solving Quadratic Equations by Graphing Exam (2-2)">📝 امتحان حل المعادلات التربيعية بالتمثيل البياني (2-2)</h1>
+            <h2 class="text-lg text-purple-600 font-semibold" data-ar="Solving Quadratic Equations by Graphing" data-en="Solving Quadratic Equations by Graphing">Solving Quadratic Equations by Graphing</h2>
+            <p class="text-sm text-gray-600 mt-2" data-ar="امتحان شامل للمعادلات التربيعية، جذور الدوال، عدد الحلول، تقدير الحلول، وتطبيقات حركة المقذوفات" data-en="Comprehensive exam on quadratic equations, function roots, number of solutions, estimating solutions, and projectile motion applications">امتحان شامل للمعادلات التربيعية، جذور الدوال، عدد الحلول، تقدير الحلول، وتطبيقات حركة المقذوفات</p>
+            <p class="text-xs text-purple-600 mt-2 font-semibold" data-ar="⚠️ ملاحظة: يتم خلط ترتيب الأسئلة والخيارات تلقائياً مع كل تحديث للصفحة" data-en="⚠️ Note: Questions and options are randomly shuffled on every page refresh">⚠️ ملاحظة: يتم خلط ترتيب الأسئلة والخيارات تلقائياً مع كل تحديث للصفحة</p>
+        </div>
+        <div class="mt-4 flex flex-wrap justify-center gap-4 text-sm text-gray-600">
+            <span><span data-ar="📅 التاريخ:" data-en="📅 Date:">📅 التاريخ:</span> <input type="date" id="examDate" class="border-b border-gray-400 bg-transparent w-32 text-center"></span>
+            <span><span data-ar="👤 الاسم:" data-en="👤 Name:">👤 الاسم:</span> <input type="text" id="studentName" class="border-b border-gray-400 bg-transparent w-32 text-center" placeholder="Enter name" required></span>
+            <span><span data-ar="🏫 الشعبة:" data-en="🏫 Class:">🏫 الشعبة:</span> <input type="text" id="studentClass" class="border-b border-gray-400 bg-transparent w-28 text-center" placeholder="Class"></span>
+            <span><span data-ar="⏱️ المدة: 60 دقيقة" data-en="⏱️ Duration: 60 min">⏱️ المدة: 60 دقيقة</span></span>
+            <span><span data-ar="📊 المجموع: 50 درجة" data-en="📊 Total: 50 pts">📊 المجموع: 50 درجة</span></span>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto space-y-8" id="exam-content"></main>
+
+    <div class="text-center no-print pb-8 mt-8">
+        <button type="button" onclick="gradeExam()" class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-lg px-10 py-4 rounded-xl font-bold shadow-xl transition transform hover:scale-105 cursor-pointer" data-ar="📝 تسليم وتصحيح الامتحان" data-en="📝 Submit & Grade Exam">📝 تسليم وتصحيح الامتحان</button>
+    </div>
+
+    <div id="results-panel" class="max-w-4xl mx-auto mt-8 bg-white p-8 rounded-2xl shadow-2xl border-t-4 border-emerald-500 hidden no-print">
+        <h2 class="text-3xl font-bold text-gray-900 mb-6 text-center" data-ar="📊 نتائج الامتحان" data-en="📊 Exam Results">📊 نتائج الامتحان</h2>
+        <div class="grid md:grid-cols-3 gap-4 mb-6">
+            <div class="bg-blue-50 p-4 rounded-xl text-center"><p data-ar="اسم الطالب" data-en="Student Name">اسم الطالب</p><p id="res-name" class="font-bold text-xl text-purple-700">-</p></div>
+            <div class="bg-purple-50 p-4 rounded-xl text-center"><p data-ar="التاريخ" data-en="Date">التاريخ</p><p id="res-date" class="font-bold text-xl text-purple-700">-</p></div>
+            <div class="bg-emerald-50 p-4 rounded-xl text-center"><p data-ar="المجموع" data-en="Score">المجموع</p><p id="res-total" class="font-bold text-3xl text-emerald-600">0 / 50</p></div>
+        </div>
+        <div class="text-center mb-6">
+            <span id="success-badge" class="success-badge grade-excellent">-</span>
+            <p id="success-percent" class="text-4xl font-bold text-emerald-600 mt-2">100%</p>
+            <p class="text-sm text-gray-500" data-ar="نسبة النجاح" data-en="Success Rate">نسبة النجاح</p>
+        </div>
+        <div class="bg-gray-50 p-6 rounded-xl mb-6">
+            <h3 class="font-bold text-lg mb-4 text-gray-800" data-ar="📈 تفصيل الأداء حسب القسم:" data-en="📈 Performance Breakdown:">📈 تفصيل الأداء حسب القسم:</h3>
+            <div class="space-y-3">
+                <div class="flex justify-between items-center"><span class="text-gray-700" data-ar="المعادلات التربيعية وجذور الدوال" data-en="Quadratic Equations and Function Roots">المعادلات التربيعية وجذور الدوال</span><span id="sec1-score" class="font-bold text-purple-600">0/10</span></div>
+                <div class="flex justify-between items-center"><span class="text-gray-700" data-ar="عدد الحلول الحقيقية" data-en="Number of Real Solutions">عدد الحلول الحقيقية</span><span id="sec2-score" class="font-bold text-purple-600">0/10</span></div>
+                <div class="flex justify-between items-center"><span class="text-gray-700" data-ar="تقدير الحلول والآلة الحاسبة" data-en="Estimating Solutions and Calculator">تقدير الحلول والآلة الحاسبة</span><span id="sec3-score" class="font-bold text-purple-600">0/10</span></div>
+                <div class="flex justify-between items-center"><span class="text-gray-700" data-ar="تطبيقات حركة المقذوفات" data-en="Projectile Motion Applications">تطبيقات حركة المقذوفات</span><span id="sec4-score" class="font-bold text-purple-600">0/10</span></div>
+                <div class="flex justify-between items-center"><span class="text-gray-700" data-ar="المسائل المتقدمة و SAT/ACT" data-en="Advanced Problems & SAT/ACT">المسائل المتقدمة و SAT/ACT</span><span id="sec5-score" class="font-bold text-purple-600">0/10</span></div>
+            </div>
+        </div>
+        <div class="text-center mb-6">
+            <button type="button" id="sendEmailBtn" onclick="sendResultsToEmail()" class="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white text-lg px-8 py-3 rounded-xl font-bold shadow-xl transition transform hover:scale-105 cursor-pointer" data-ar="📧 إرسال النتائج للمعلم" data-en="📧 Send Results to Teacher">📧 إرسال النتائج للمعلم</button>
+            <p id="emailStatus" class="text-sm mt-2 text-center font-medium"></p>
+        </div>
+        <div class="flex gap-3 justify-center">
+            <button type="button" onclick="window.print()" class="bg-gray-700 text-white px-6 py-3 rounded-lg font-semibold" data-ar="🖨️ طباعة النتائج" data-en="🖨️ Print Results">🖨️ طباعة النتائج</button>
+        </div>
+    </div>
+
+    <footer class="max-w-4xl mx-auto mt-10 mb-8 text-center text-gray-500 text-sm no-print">
+        © <span data-ar="Solving Quadratic Equations by Graphing (2-2)" data-en="Solving Quadratic Equations by Graphing (2-2)">Solving Quadratic Equations by Graphing (2-2)</span> | Mr. Mohammed Hesham
+    </footer>
+
+<script>
+// ==================== EmailJS Settings ====================
+const PUBLIC_KEY = "Rb3Lq8tXaFmc5YHUH";
+const SERVICE_ID = "service_w15m64i";
+const TEMPLATE_ID = "template_5b0u2tq";
+const TARGET_EMAIL = "mohammedhesham872@gmail.com";
+
+emailjs.init(PUBLIC_KEY);
+
+const originalExamData = {
+    sections: [
+        {
+            id: 'sec1',
+            title: { ar: '🔹 الجزء الأول: المعادلات التربيعية وجذور الدوال', en: '🔹 Part 1: Quadratic Equations and Function Roots' },
+            questions: [
+                { q: { ar: 'ما الصيغة القياسية للمعادلة التربيعية؟', en: 'What is the standard form of a quadratic equation?' }, options: [ { ar: 'ax² + bx + c = 0 حيث a ≠ 0', en: 'ax² + bx + c = 0 where a ≠ 0' }, { ar: 'ax + b = 0', en: 'ax + b = 0' }, { ar: 'ax³ + bx² + cx + d = 0', en: 'ax³ + bx² + cx + d = 0' }, { ar: 'a/x + b = c', en: 'a/x + b = c' } ], correct: 0, answer: { ar: 'الصيغة القياسية للمعادلة التربيعية هي ax² + bx + c = 0 حيث a ≠ 0', en: 'The standard form is ax² + bx + c = 0 where a ≠ 0' } },
+                { q: { ar: 'ما تعريف جذور الدالة (Roots/Zeros)؟', en: 'What is the definition of function roots (zeros)?' }, options: [ { ar: 'قيم x التي تجعل f(x) = 0', en: 'Values of x that make f(x) = 0' }, { ar: 'قيم y التي تجعل f(x) = 0', en: 'Values of y that make f(x) = 0' }, { ar: 'قيم x التي تجعل f(x) = 1', en: 'Values of x that make f(x) = 1' }, { ar: 'قيم x التي تجعل f(x) > 0', en: 'Values of x that make f(x) > 0' } ], correct: 0, answer: { ar: 'جذور الدالة هي قيم x التي تجعل f(x) = 0', en: 'Function roots are values of x that make f(x) = 0' } },
+                { q: { ar: 'بيانياً، ما الذي تمثله جذور الدالة التربيعية؟', en: 'Graphically, what do the roots of a quadratic function represent?' }, options: [ { ar: 'نقاط تقاطع المنحنى مع المحور السيني', en: 'Points where the curve intersects the x-axis' }, { ar: 'نقاط تقاطع المنحنى مع المحور الصادي', en: 'Points where the curve intersects the y-axis' }, { ar: 'رأس القطع المكافئ', en: 'The vertex of the parabola' }, { ar: 'أعلى نقطة في المنحنى', en: 'The highest point of the curve' } ], correct: 0, answer: { ar: 'جذور الدالة تمثل نقاط تقاطع المنحنى مع المحور السيني (x-axis)', en: 'Function roots represent points where the curve intersects the x-axis' } },
+                { q: { ar: 'ما جذور الدالة f(x) = x² - x - 6؟', en: 'What are the roots of f(x) = x² - x - 6?' }, options: [ { ar: 'x = -2 و x = 3', en: 'x = -2 and x = 3' }, { ar: 'x = 2 و x = -3', en: 'x = 2 and x = -3' }, { ar: 'x = -1 و x = 6', en: 'x = -1 and x = 6' }, { ar: 'x = 1 و x = -6', en: 'x = 1 and x = -6' } ], correct: 0, answer: { ar: 'جذور f(x) = x² - x - 6 هي x = -2 و x = 3', en: 'The roots of f(x) = x² - x - 6 are x = -2 and x = 3' } },
+                { q: { ar: 'ما جذور الدالة f(x) = x² - 4؟', en: 'What are the roots of f(x) = x² - 4?' }, options: [ { ar: 'x = -2 و x = 2', en: 'x = -2 and x = 2' }, { ar: 'x = -4 و x = 4', en: 'x = -4 and x = 4' }, { ar: 'x = 0 و x = 4', en: 'x = 0 and x = 4' }, { ar: 'x = -2 و x = 0', en: 'x = -2 and x = 0' } ], correct: 0, answer: { ar: 'جذور f(x) = x² - 4 هي x = -2 و x = 2', en: 'The roots of f(x) = x² - 4 are x = -2 and x = 2' } },
+                { q: { ar: 'ما جذور الدالة f(x) = x² + 2x - 3؟', en: 'What are the roots of f(x) = x² + 2x - 3?' }, options: [ { ar: 'x = -3 و x = 1', en: 'x = -3 and x = 1' }, { ar: 'x = 3 و x = -1', en: 'x = 3 and x = -1' }, { ar: 'x = -2 و x = 3', en: 'x = -2 and x = 3' }, { ar: 'x = 2 و x = -3', en: 'x = 2 and x = -3' } ], correct: 0, answer: { ar: 'جذور f(x) = x² + 2x - 3 هي x = -3 و x = 1', en: 'The roots of f(x) = x² + 2x - 3 are x = -3 and x = 1' } },
+                { q: { ar: 'ما جذور الدالة f(x) = x² - 5x + 6؟', en: 'What are the roots of f(x) = x² - 5x + 6?' }, options: [ { ar: 'x = 2 و x = 3', en: 'x = 2 and x = 3' }, { ar: 'x = -2 و x = -3', en: 'x = -2 and x = -3' }, { ar: 'x = 1 و x = 6', en: 'x = 1 and x = 6' }, { ar: 'x = -1 و x = -6', en: 'x = -1 and x = -6' } ], correct: 0, answer: { ar: 'جذور f(x) = x² - 5x + 6 هي x = 2 و x = 3', en: 'The roots of f(x) = x² - 5x + 6 are x = 2 and x = 3' } },
+                { q: { ar: 'ما جذور الدالة f(x) = x² - 9؟', en: 'What are the roots of f(x) = x² - 9?' }, options: [ { ar: 'x = -3 و x = 3', en: 'x = -3 and x = 3' }, { ar: 'x = -9 و x = 9', en: 'x = -9 and x = 9' }, { ar: 'x = 0 و x = 9', en: 'x = 0 and x = 9' }, { ar: 'x = -3 و x = 0', en: 'x = -3 and x = 0' } ], correct: 0, answer: { ar: 'جذور f(x) = x² - 9 هي x = -3 و x = 3', en: 'The roots of f(x) = x² - 9 are x = -3 and x = 3' } },
+                { q: { ar: 'ما جذور الدالة f(x) = x² + 4x + 4؟', en: 'What are the roots of f(x) = x² + 4x + 4?' }, options: [ { ar: 'x = -2 (جذر مكرر)', en: 'x = -2 (repeated root)' }, { ar: 'x = 2 و x = -2', en: 'x = 2 and x = -2' }, { ar: 'x = 4 و x = -4', en: 'x = 4 and x = -4' }, { ar: 'لا توجد جذور', en: 'No roots' } ], correct: 0, answer: { ar: 'جذور f(x) = x² + 4x + 4 هي x = -2 (جذر مكرر)', en: 'The roots of f(x) = x² + 4x + 4 are x = -2 (repeated root)' } },
+                { q: { ar: 'ما جذور الدالة f(x) = 2x² - 8؟', en: 'What are the roots of f(x) = 2x² - 8?' }, options: [ { ar: 'x = -2 و x = 2', en: 'x = -2 and x = 2' }, { ar: 'x = -4 و x = 4', en: 'x = -4 and x = 4' }, { ar: 'x = -8 و x = 8', en: 'x = -8 and x = 8' }, { ar: 'x = 0 و x = 4', en: 'x = 0 and x = 4' } ], correct: 0, answer: { ar: 'جذور f(x) = 2x² - 8 هي x = -2 و x = 2', en: 'The roots of f(x) = 2x² - 8 are x = -2 and x = 2' } }
+            ]
+        },
+        {
+            id: 'sec2',
+            title: { ar: '🔹 الجزء الثاني: عدد الحلول الحقيقية', en: '🔹 Part 2: Number of Real Solutions' },
+            questions: [
+                { q: { ar: 'متى يكون للمعادلة التربيعية حلان حقيقيان؟', en: 'When does a quadratic equation have two real solutions?' }, options: [ { ar: 'عندما يتقاطع القطع المكافئ مع المحور السيني في نقطتين', en: 'When the parabola intersects the x-axis at two points' }, { ar: 'عندما يمس القطع المكافئ المحور السيني في نقطة واحدة', en: 'When the parabola touches the x-axis at one point' }, { ar: 'عندما لا يتقاطع القطع المكافئ مع المحور السيني', en: 'When the parabola does not intersect the x-axis' }, { ar: 'عندما يكون رأس القطع على المحور السيني', en: 'When the vertex is on the x-axis' } ], correct: 0, answer: { ar: 'يكون للمعادلة حلان حقيقيان عندما يتقاطع القطع المكافئ مع المحور السيني في نقطتين', en: 'A quadratic equation has two real solutions when the parabola intersects the x-axis at two points' } },
+                { q: { ar: 'متى يكون للمعادلة التربيعية حل حقيقي واحد؟', en: 'When does a quadratic equation have one real solution?' }, options: [ { ar: 'عندما يمس القطع المكافئ المحور السيني في نقطة واحدة (عند رأسه)', en: 'When the parabola touches the x-axis at one point (at its vertex)' }, { ar: 'عندما يتقاطع القطع المكافئ مع المحور السيني في نقطتين', en: 'When the parabola intersects the x-axis at two points' }, { ar: 'عندما لا يتقاطع القطع المكافئ مع المحور السيني', en: 'When the parabola does not intersect the x-axis' }, { ar: 'عندما يكون رأس القطع فوق المحور السيني', en: 'When the vertex is above the x-axis' } ], correct: 0, answer: { ar: 'يكون للمعادلة حل حقيقي واحد عندما يمس القطع المكافئ المحور السيني في نقطة واحدة', en: 'A quadratic equation has one real solution when the parabola touches the x-axis at one point' } },
+                { q: { ar: 'متى لا يكون للمعادلة التربيعية حلول حقيقية؟', en: 'When does a quadratic equation have no real solutions?' }, options: [ { ar: 'عندما لا يتقاطع القطع المكافئ مع المحور السيني إطلاقاً', en: 'When the parabola does not intersect the x-axis at all' }, { ar: 'عندما يتقاطع القطع المكافئ مع المحور السيني في نقطتين', en: 'When the parabola intersects the x-axis at two points' }, { ar: 'عندما يمس القطع المكافئ المحور السيني في نقطة واحدة', en: 'When the parabola touches the x-axis at one point' }, { ar: 'عندما يكون رأس القطع على المحور السيني', en: 'When the vertex is on the x-axis' } ], correct: 0, answer: { ar: 'لا يكون للمعادلة حلول حقيقية عندما لا يتقاطع القطع المكافئ مع المحور السيني', en: 'A quadratic equation has no real solutions when the parabola does not intersect the x-axis' } },
+                { q: { ar: 'كم عدد الحلول الحقيقية للمعادلة x² - 4 = 0؟', en: 'How many real solutions does x² - 4 = 0 have?' }, options: [ { ar: 'حلان حقيقيان', en: 'Two real solutions' }, { ar: 'حل حقيقي واحد', en: 'One real solution' }, { ar: 'لا توجد حلول حقيقية', en: 'No real solutions' }, { ar: 'ثلاثة حلول', en: 'Three solutions' } ], correct: 0, answer: { ar: 'المعادلة x² - 4 = 0 لها حلان حقيقيان (x = -2 و x = 2)', en: 'The equation x² - 4 = 0 has two real solutions (x = -2 and x = 2)' } },
+                { q: { ar: 'كم عدد الحلول الحقيقية للمعادلة x² + 4x + 4 = 0؟', en: 'How many real solutions does x² + 4x + 4 = 0 have?' }, options: [ { ar: 'حل حقيقي واحد', en: 'One real solution' }, { ar: 'حلان حقيقيان', en: 'Two real solutions' }, { ar: 'لا توجد حلول حقيقية', en: 'No real solutions' }, { ar: 'ثلاثة حلول', en: 'Three solutions' } ], correct: 0, answer: { ar: 'المعادلة x² + 4x + 4 = 0 لها حل حقيقي واحد (x = -2)', en: 'The equation x² + 4x + 4 = 0 has one real solution (x = -2)' } },
+                { q: { ar: 'كم عدد الحلول الحقيقية للمعادلة x² + x + 1 = 0؟', en: 'How many real solutions does x² + x + 1 = 0 have?' }, options: [ { ar: 'لا توجد حلول حقيقية', en: 'No real solutions' }, { ar: 'حلان حقيقيان', en: 'Two real solutions' }, { ar: 'حل حقيقي واحد', en: 'One real solution' }, { ar: 'ثلاثة حلول', en: 'Three solutions' } ], correct: 0, answer: { ar: 'المعادلة x² + x + 1 = 0 ليس لها حلول حقيقية', en: 'The equation x² + x + 1 = 0 has no real solutions' } },
+                { q: { ar: 'كم عدد الحلول الحقيقية للمعادلة x² - 9 = 0؟', en: 'How many real solutions does x² - 9 = 0 have?' }, options: [ { ar: 'حلان حقيقيان', en: 'Two real solutions' }, { ar: 'حل حقيقي واحد', en: 'One real solution' }, { ar: 'لا توجد حلول حقيقية', en: 'No real solutions' }, { ar: 'ثلاثة حلول', en: 'Three solutions' } ], correct: 0, answer: { ar: 'المعادلة x² - 9 = 0 لها حلان حقيقيان (x = -3 و x = 3)', en: 'The equation x² - 9 = 0 has two real solutions (x = -3 and x = 3)' } },
+                { q: { ar: 'كم عدد الحلول الحقيقية للمعادلة x² - 6x + 9 = 0؟', en: 'How many real solutions does x² - 6x + 9 = 0 have?' }, options: [ { ar: 'حل حقيقي واحد', en: 'One real solution' }, { ar: 'حلان حقيقيان', en: 'Two real solutions' }, { ar: 'لا توجد حلول حقيقية', en: 'No real solutions' }, { ar: 'ثلاثة حلول', en: 'Three solutions' } ], correct: 0, answer: { ar: 'المعادلة x² - 6x + 9 = 0 لها حل حقيقي واحد (x = 3)', en: 'The equation x² - 6x + 9 = 0 has one real solution (x = 3)' } },
+                { q: { ar: 'كم عدد الحلول الحقيقية للمعادلة x² + 4 = 0؟', en: 'How many real solutions does x² + 4 = 0 have?' }, options: [ { ar: 'لا توجد حلول حقيقية', en: 'No real solutions' }, { ar: 'حلان حقيقيان', en: 'Two real solutions' }, { ar: 'حل حقيقي واحد', en: 'One real solution' }, { ar: 'ثلاثة حلول', en: 'Three solutions' } ], correct: 0, answer: { ar: 'المعادلة x² + 4 = 0 ليس لها حلول حقيقية', en: 'The equation x² + 4 = 0 has no real solutions' } },
+                { q: { ar: 'كم عدد الحلول الحقيقية للمعادلة x² - 5x + 6 = 0؟', en: 'How many real solutions does x² - 5x + 6 = 0 have?' }, options: [ { ar: 'حلان حقيقيان', en: 'Two real solutions' }, { ar: 'حل حقيقي واحد', en: 'One real solution' }, { ar: 'لا توجد حلول حقيقية', en: 'No real solutions' }, { ar: 'ثلاثة حلول', en: 'Three solutions' } ], correct: 0, answer: { ar: 'المعادلة x² - 5x + 6 = 0 لها حلان حقيقيان (x = 2 و x = 3)', en: 'The equation x² - 5x + 6 = 0 has two real solutions (x = 2 and x = 3)' } }
+            ]
+        },
+        {
+            id: 'sec3',
+            title: { ar: '🔹 الجزء الثالث: تقدير الحلول واستخدام الآلة الحاسبة', en: '🔹 Part 3: Estimating Solutions and Using Calculator' },
+            questions: [
+                { q: { ar: 'متى نحتاج إلى تقدير الحلول بدلاً من إيجادها بدقة؟', en: 'When do we need to estimate solutions instead of finding them exactly?' }, options: [ { ar: 'عندما لا تكون جذور المعادلة أعداداً صحيحة', en: 'When the roots of the equation are not integers' }, { ar: 'عندما تكون الجذور أعداداً صحيحة', en: 'When the roots are integers' }, { ar: 'عندما يكون هناك حل واحد فقط', en: 'When there is only one solution' }, { ar: 'عندما لا توجد حلول', en: 'When there are no solutions' } ], correct: 0, answer: { ar: 'نحتاج إلى تقدير الحلول عندما لا تكون جذور المعادلة أعداداً صحيحة', en: 'We need to estimate solutions when the roots are not integers' } },
+                { q: { ar: 'ما الخاصية المستخدمة في الآلة الحاسبة البيانية لإيجاد الجذور؟', en: 'What feature is used in a graphing calculator to find roots?' }, options: [ { ar: 'خاصية zero أو root', en: 'The zero or root feature' }, { ar: 'خاصية graph', en: 'The graph feature' }, { ar: 'خاصية table', en: 'The table feature' }, { ar: 'خاصية calculate', en: 'The calculate feature' } ], correct: 0, answer: { ar: 'نستخدم خاصية zero أو root في الآلة الحاسبة البيانية لإيجاد الجذور', en: 'We use the zero or root feature in a graphing calculator to find roots' } },
+                { q: { ar: 'إذا كان الحل يقع بين 1 و 0، وبين 4 و 3، فما نوع الجذور؟', en: 'If the solution is between 1 and 0, and between 4 and 3, what type of roots are these?' }, options: [ { ar: 'جذور غير صحيحة (كسرية أو عشرية)', en: 'Non-integer roots (fractional or decimal)' }, { ar: 'جذور صحيحة', en: 'Integer roots' }, { ar: 'جذور تخيلية', en: 'Imaginary roots' }, { ar: 'لا توجد جذور', en: 'No roots' } ], correct: 0, answer: { ar: 'الجذور غير صحيحة (كسرية أو عشرية)', en: 'Non-integer roots (fractional or decimal)' } },
+                { q: { ar: 'ما دقة تقريب الجذور عند استخدام الآلة الحاسبة البيانية؟', en: 'What is the precision of root approximation when using a graphing calculator?' }, options: [ { ar: 'تقريب لأقرب جزء من ألف', en: 'Approximation to the nearest thousandth' }, { ar: 'تقريب لأقرب عدد صحيح', en: 'Approximation to the nearest integer' }, { ar: 'تقريب لأقرب جزء من مائة', en: 'Approximation to the nearest hundredth' }, { ar: 'لا توجد دقة محددة', en: 'No specific precision' } ], correct: 0, answer: { ar: 'يمكن تقريب الجذور لأقرب جزء من ألف عند استخدام الآلة الحاسبة البيانية', en: 'Roots can be approximated to the nearest thousandth when using a graphing calculator' } },
+                { q: { ar: 'ما الخطوة الأولى لاستخدام الآلة الحاسبة البيانية لإيجاد الجذور؟', en: 'What is the first step to use a graphing calculator to find roots?' }, options: [ { ar: 'إدخال المعادلة في الآلة الحاسبة', en: 'Enter the equation into the calculator' }, { ar: 'رسم المنحنى يدوياً', en: 'Draw the curve manually' }, { ar: 'حساب الجذور باستخدام الصيغة', en: 'Calculate roots using the formula' }, { ar: 'تقدير الجذور', en: 'Estimate the roots' } ], correct: 0, answer: { ar: 'الخطوة الأولى هي إدخال المعادلة في الآلة الحاسبة', en: 'The first step is to enter the equation into the calculator' } },
+                { q: { ar: 'ما الفائدة من استخدام الآلة الحاسبة البيانية بدلاً من التقدير اليدوي؟', en: 'What is the benefit of using a graphing calculator instead of manual estimation?' }, options: [ { ar: 'دقة أعلى في إيجاد الجذور', en: 'Higher accuracy in finding roots' }, { ar: 'سرعة أقل في الحساب', en: 'Slower calculation speed' }, { ar: 'تعقيد أكبر في الاستخدام', en: 'Greater complexity in use' }, { ar: 'لا توجد فائدة', en: 'No benefit' } ], correct: 0, answer: { ar: 'الفائدة هي دقة أعلى في إيجاد الجذور', en: 'The benefit is higher accuracy in finding roots' } },
+                { q: { ar: 'إذا كانت المعادلة x² - 2 = 0، فما نوع جذورها؟', en: 'If the equation is x² - 2 = 0, what type are its roots?' }, options: [ { ar: 'جذور غير صحيحة (√2 ≈ 1.414)', en: 'Non-integer roots (√2 ≈ 1.414)' }, { ar: 'جذور صحيحة', en: 'Integer roots' }, { ar: 'جذور تخيلية', en: 'Imaginary roots' }, { ar: 'لا توجد جذور', en: 'No roots' } ], correct: 0, answer: { ar: 'جذور x² - 2 = 0 غير صحيحة (√2 ≈ 1.414)', en: 'The roots of x² - 2 = 0 are non-integer (√2 ≈ 1.414)' } },
+                { q: { ar: 'ما الخاصية المستخدمة لإيجاد نقاط التقاطع مع المحور السيني؟', en: 'What feature is used to find x-intercepts?' }, options: [ { ar: 'خاصية zero', en: 'The zero feature' }, { ar: 'خاصية maximum', en: 'The maximum feature' }, { ar: 'خاصية minimum', en: 'The minimum feature' }, { ar: 'خاصية intersect', en: 'The intersect feature' } ], correct: 0, answer: { ar: 'نستخدم خاصية zero لإيجاد نقاط التقاطع مع المحور السيني', en: 'We use the zero feature to find x-intercepts' } },
+                { q: { ar: 'إذا كانت المعادلة x² + x - 1 = 0، فكم عدد جذورها الحقيقية؟', en: 'If the equation is x² + x - 1 = 0, how many real roots does it have?' }, options: [ { ar: 'حلان حقيقيان غير صحيحين', en: 'Two non-integer real solutions' }, { ar: 'حلان صحيحان', en: 'Two integer solutions' }, { ar: 'حل حقيقي واحد', en: 'One real solution' }, { ar: 'لا توجد حلول حقيقية', en: 'No real solutions' } ], correct: 0, answer: { ar: 'المعادلة x² + x - 1 = 0 لها حلان حقيقيان غير صحيحين', en: 'The equation x² + x - 1 = 0 has two non-integer real solutions' } },
+                { q: { ar: 'ما الخطوة الأخيرة بعد استخدام خاصية zero في الآلة الحاسبة؟', en: 'What is the final step after using the zero feature in the calculator?' }, options: [ { ar: 'تسجيل قيمة الجذر', en: 'Record the root value' }, { ar: 'حذف المعادلة', en: 'Delete the equation' }, { ar: 'إيقاف الآلة الحاسبة', en: 'Turn off the calculator' }, { ar: 'إعادة الرسم', en: 'Redraw the graph' } ], correct: 0, answer: { ar: 'الخطوة الأخيرة هي تسجيل قيمة الجذر', en: 'The final step is to record the root value' } }
+            ]
+        },
+        {
+            id: 'sec4',
+            title: { ar: '🔹 الجزء الرابع: تطبيقات حركة المقذوفات', en: '🔹 Part 4: Projectile Motion Applications' },
+            questions: [
+                { q: { ar: 'ما الصيغة العامة لارتفاع المقذوف بالقدم؟', en: 'What is the general formula for projectile height in feet?' }, options: [ { ar: 'h(t) = -16t² + v₀t + h₀', en: 'h(t) = -16t² + v₀t + h₀' }, { ar: 'h(t) = 16t² + v₀t + h₀', en: 'h(t) = 16t² + v₀t + h₀' }, { ar: 'h(t) = -16t² + v₀t', en: 'h(t) = -16t² + v₀t' }, { ar: 'h(t) = -16t + v₀t² + h₀', en: 'h(t) = -16t + v₀t² + h₀' } ], correct: 0, answer: { ar: 'الصيغة العامة لارتفاع المقذوف بالقدم هي h(t) = -16t² + v₀t + h₀', en: 'The general formula for projectile height in feet is h(t) = -16t² + v₀t + h₀' } },
+                { q: { ar: 'في معادلة حركة المقذوفات، ما الذي يمثله v₀؟', en: 'In the projectile motion equation, what does v₀ represent?' }, options: [ { ar: 'السرعة الابتدائية', en: 'The initial velocity' }, { ar: 'السرعة النهائية', en: 'The final velocity' }, { ar: 'الارتفاع الابتدائي', en: 'The initial height' }, { ar: 'الزمن', en: 'The time' } ], correct: 0, answer: { ar: 'v₀ يمثل السرعة الابتدائية', en: 'v₀ represents the initial velocity' } },
+                { q: { ar: 'في معادلة حركة المقذوفات، ما الذي يمثله h₀؟', en: 'In the projectile motion equation, what does h₀ represent?' }, options: [ { ar: 'الارتفاع الابتدائي', en: 'The initial height' }, { ar: 'السرعة الابتدائية', en: 'The initial velocity' }, { ar: 'الزمن', en: 'The time' }, { ar: 'التسارع', en: 'The acceleration' } ], correct: 0, answer: { ar: 'h₀ يمثل الارتفاع الابتدائي', en: 'h₀ represents the initial height' } },
+                { q: { ar: 'حجر يُقذف لأعلى بسرعة ابتدائية 40 قدم/ثانية من ارتفاع 8 أقدام. ما المعادلة الصحيحة؟', en: 'A stone is thrown upward with initial velocity 40 ft/s from height 8 ft. What is the correct equation?' }, options: [ { ar: 'h(t) = -16t² + 40t + 8', en: 'h(t) = -16t² + 40t + 8' }, { ar: 'h(t) = -16t² + 8t + 40', en: 'h(t) = -16t² + 8t + 40' }, { ar: 'h(t) = 16t² + 40t + 8', en: 'h(t) = 16t² + 40t + 8' }, { ar: 'h(t) = -16t² + 40t - 8', en: 'h(t) = -16t² + 40t - 8' } ], correct: 0, answer: { ar: 'المعادلة الصحيحة هي h(t) = -16t² + 40t + 8', en: 'The correct equation is h(t) = -16t² + 40t + 8' } },
+                { q: { ar: 'لإيجاد الوقت الذي يسقط فيه الحجر على الأرض، ماذا نفعل؟', en: 'To find the time when the stone hits the ground, what do we do?' }, options: [ { ar: 'نحل المعادلة h(t) = 0', en: 'We solve the equation h(t) = 0' }, { ar: 'نحل المعادلة h(t) = 1', en: 'We solve the equation h(t) = 1' }, { ar: 'نحل المعادلة h(t) = 8', en: 'We solve the equation h(t) = 8' }, { ar: 'نحل المعادلة h(t) = 40', en: 'We solve the equation h(t) = 40' } ], correct: 0, answer: { ar: 'نحل المعادلة h(t) = 0 لإيجاد الوقت الذي يسقط فيه الحجر على الأرض', en: 'We solve h(t) = 0 to find the time when the stone hits the ground' } },
+                { q: { ar: 'في المثال المحلل، ما الزمن التقريبي لسقوط الحجر على الأرض؟', en: 'In the solved example, what is the approximate time for the stone to hit the ground?' }, options: [ { ar: '≈ 2.7 ثانية', en: '≈ 2.7 seconds' }, { ar: '≈ 3.7 ثانية', en: '≈ 3.7 seconds' }, { ar: '≈ 1.7 ثانية', en: '≈ 1.7 seconds' }, { ar: '≈ 4.7 ثانية', en: '≈ 4.7 seconds' } ], correct: 0, answer: { ar: 'الزمن التقريبي لسقوط الحجر على الأرض هو ≈ 2.7 ثانية', en: 'The approximate time for the stone to hit the ground is ≈ 2.7 seconds' } },
+                { q: { ar: 'كرة سلة تُقذف لأعلى بسرعة ابتدائية 32 قدم/ثانية من ارتفاع 5 أقدام. ما المعادلة؟', en: 'A basketball is thrown upward with initial velocity 32 ft/s from height 5 ft. What is the equation?' }, options: [ { ar: 'h(t) = -16t² + 32t + 5', en: 'h(t) = -16t² + 32t + 5' }, { ar: 'h(t) = -16t² + 5t + 32', en: 'h(t) = -16t² + 5t + 32' }, { ar: 'h(t) = 16t² + 32t + 5', en: 'h(t) = 16t² + 32t + 5' }, { ar: 'h(t) = -16t² + 32t - 5', en: 'h(t) = -16t² + 32t - 5' } ], correct: 0, answer: { ar: 'المعادلة الصحيحة هي h(t) = -16t² + 32t + 5', en: 'The correct equation is h(t) = -16t² + 32t + 5' } },
+                { q: { ar: 'كرة جولف تُضرب بسرعة ابتدائية 48 قدم/ثانية من مستوى الأرض. ما المعادلة؟', en: 'A golf ball is hit with initial velocity 48 ft/s from ground level. What is the equation?' }, options: [ { ar: 'h(t) = -16t² + 48t', en: 'h(t) = -16t² + 48t' }, { ar: 'h(t) = -16t² + 48t + 1', en: 'h(t) = -16t² + 48t + 1' }, { ar: 'h(t) = 16t² + 48t', en: 'h(t) = 16t² + 48t' }, { ar: 'h(t) = -16t² + 48t - 1', en: 'h(t) = -16t² + 48t - 1' } ], correct: 0, answer: { ar: 'المعادلة الصحيحة هي h(t) = -16t² + 48t (لأن الارتفاع الابتدائي = 0)', en: 'The correct equation is h(t) = -16t² + 48t (since initial height = 0)' } },
+                { q: { ar: 'في معادلة h(t) = -16t² + v₀t + h₀، ما الذي يمثله -16؟', en: 'In the equation h(t) = -16t² + v₀t + h₀, what does -16 represent?' }, options: [ { ar: 'تسارع الجاذبية (بالقدم/ثانية²)', en: 'Acceleration due to gravity (in ft/s²)' }, { ar: 'السرعة الابتدائية', en: 'The initial velocity' }, { ar: 'الارتفاع الابتدائي', en: 'The initial height' }, { ar: 'الزمن', en: 'The time' } ], correct: 0, answer: { ar: '-16 يمثل تسارع الجاذبية بالأقدام لكل ثانية مربعة', en: '-16 represents acceleration due to gravity in feet per second squared' } },
+                { q: { ar: 'كرة قدم تُركل بسرعة ابتدائية 64 قدم/ثانية من ارتفاع 2 قدم. متى تصل إلى أقصى ارتفاع؟', en: 'A soccer ball is kicked with initial velocity 64 ft/s from height 2 ft. When does it reach maximum height?' }, options: [ { ar: 'عند t = 2 ثانية', en: 'At t = 2 seconds' }, { ar: 'عند t = 4 ثوانٍ', en: 'At t = 4 seconds' }, { ar: 'عند t = 1 ثانية', en: 'At t = 1 second' }, { ar: 'عند t = 3 ثوانٍ', en: 'At t = 3 seconds' } ], correct: 0, answer: { ar: 'تصل إلى أقصى ارتفاع عند t = 2 ثانية (رأس القطع المكافئ)', en: 'It reaches maximum height at t = 2 seconds (vertex of the parabola)' } }
+            ]
+        },
+        {
+            id: 'sec5',
+            title: { ar: '🔹 الجزء الخامس: المسائل المتقدمة و SAT/ACT', en: '🔹 Part 5: Advanced Problems & SAT/ACT' },
+            questions: [
+                { q: { ar: 'في اختبار SAT: إذا كانت المعادلة x² - 5x + 6 = 0، فما مجموع جذورها؟', en: 'SAT test: If the equation is x² - 5x + 6 = 0, what is the sum of its roots?' }, options: [ { ar: '5', en: '5' }, { ar: '6', en: '6' }, { ar: '-5', en: '-5' }, { ar: '-6', en: '-6' } ], correct: 0, answer: { ar: 'مجموع جذور x² - 5x + 6 = 0 هو 5 (من صيغة فييتا)', en: 'The sum of roots of x² - 5x + 6 = 0 is 5 (from Vieta\'s formula)' } },
+                { q: { ar: 'في اختبار ACT: إذا كانت المعادلة x² + 4x + 4 = 0، فما حاصل ضرب جذورها؟', en: 'ACT test: If the equation is x² + 4x + 4 = 0, what is the product of its roots?' }, options: [ { ar: '4', en: '4' }, { ar: '-4', en: '-4' }, { ar: '2', en: '2' }, { ar: '-2', en: '-2' } ], correct: 0, answer: { ar: 'حاصل ضرب جذور x² + 4x + 4 = 0 هو 4 (من صيغة فييتا)', en: 'The product of roots of x² + 4x + 4 = 0 is 4 (from Vieta\'s formula)' } },
+                { q: { ar: 'في اختبار SAT: إذا كانت المعادلة x² - 9 = 0، فما الفرق بين جذريها؟', en: 'SAT test: If the equation is x² - 9 = 0, what is the difference between its roots?' }, options: [ { ar: '6', en: '6' }, { ar: '3', en: '3' }, { ar: '9', en: '9' }, { ar: '18', en: '18' } ], correct: 0, answer: { ar: 'جذور x² - 9 = 0 هي x = -3 و x = 3، الفرق = 6', en: 'The roots of x² - 9 = 0 are x = -3 and x = 3, difference = 6' } },
+                { q: { ar: 'في اختبار ACT: إذا كانت المعادلة x² + x + 1 = 0، فما نوع جذورها؟', en: 'ACT test: If the equation is x² + x + 1 = 0, what type are its roots?' }, options: [ { ar: 'جذور تخيلية (غير حقيقية)', en: 'Imaginary (non-real) roots' }, { ar: 'جذور حقيقية', en: 'Real roots' }, { ar: 'جذور صحيحة', en: 'Integer roots' }, { ar: 'جذر مكرر', en: 'Repeated root' } ], correct: 0, answer: { ar: 'المعادلة x² + x + 1 = 0 لها جذور تخيلية (غير حقيقية)', en: 'The equation x² + x + 1 = 0 has imaginary (non-real) roots' } },
+                { q: { ar: 'في اختبار SAT: إذا كانت h(t) = -16t² + 32t + 5، فما أقصى ارتفاع تصل إليه الكرة؟', en: 'SAT test: If h(t) = -16t² + 32t + 5, what is the maximum height the ball reaches?' }, options: [ { ar: '21 قدم', en: '21 feet' }, { ar: '16 قدم', en: '16 feet' }, { ar: '32 قدم', en: '32 feet' }, { ar: '5 أقدام', en: '5 feet' } ], correct: 0, answer: { ar: 'أقصى ارتفاع = 21 قدم (عند t = 1)', en: 'Maximum height = 21 feet (at t = 1)' } },
+                { q: { ar: 'في اختبار ACT: إذا كانت h(t) = -16t² + 48t، متى تسقط الكرة على الأرض؟', en: 'ACT test: If h(t) = -16t² + 48t, when does the ball hit the ground?' }, options: [ { ar: 'عند t = 3 ثوانٍ', en: 'At t = 3 seconds' }, { ar: 'عند t = 2 ثوانٍ', en: 'At t = 2 seconds' }, { ar: 'عند t = 4 ثوانٍ', en: 'At t = 4 seconds' }, { ar: 'عند t = 1 ثانية', en: 'At t = 1 second' } ], correct: 0, answer: { ar: 'تسقط الكرة على الأرض عند t = 3 ثوانٍ (حل h(t) = 0)', en: 'The ball hits the ground at t = 3 seconds (solve h(t) = 0)' } },
+                { q: { ar: 'في اختبار SAT: إذا كانت المعادلة x² - 2x - 3 = 0، فما جذورها؟', en: 'SAT test: If the equation is x² - 2x - 3 = 0, what are its roots?' }, options: [ { ar: 'x = -1 و x = 3', en: 'x = -1 and x = 3' }, { ar: 'x = 1 و x = -3', en: 'x = 1 and x = -3' }, { ar: 'x = -3 و x = 1', en: 'x = -3 and x = 1' }, { ar: 'x = 3 و x = -1', en: 'x = 3 and x = -1' } ], correct: 0, answer: { ar: 'جذور x² - 2x - 3 = 0 هي x = -1 و x = 3', en: 'The roots of x² - 2x - 3 = 0 are x = -1 and x = 3' } },
+                { q: { ar: 'في اختبار ACT: إذا كانت المعادلة x² + 6x + 9 = 0، فما عدد جذورها الحقيقية؟', en: 'ACT test: If the equation is x² + 6x + 9 = 0, how many real roots does it have?' }, options: [ { ar: 'جذر حقيقي واحد', en: 'One real root' }, { ar: 'جذران حقيقيان', en: 'Two real roots' }, { ar: 'لا توجد جذور حقيقية', en: 'No real roots' }, { ar: 'ثلاثة جذور', en: 'Three roots' } ], correct: 0, answer: { ar: 'المعادلة x² + 6x + 9 = 0 لها جذر حقيقي واحد (x = -3)', en: 'The equation x² + 6x + 9 = 0 has one real root (x = -3)' } },
+                { q: { ar: 'في اختبار SAT: إذا كانت h(t) = -16t² + 64t + 2، فما الزمن الذي تصل فيه الكرة إلى أقصى ارتفاع؟', en: 'SAT test: If h(t) = -16t² + 64t + 2, what is the time when the ball reaches maximum height?' }, options: [ { ar: 't = 2 ثانية', en: 't = 2 seconds' }, { ar: 't = 4 ثوانٍ', en: 't = 4 seconds' }, { ar: 't = 1 ثانية', en: 't = 1 second' }, { ar: 't = 3 ثوانٍ', en: 't = 3 seconds' } ], correct: 0, answer: { ar: 'تصل الكرة إلى أقصى ارتفاع عند t = 2 ثانية', en: 'The ball reaches maximum height at t = 2 seconds' } },
+                { q: { ar: 'في اختبار ACT: إذا كانت المعادلة x² - 4x + 4 = 0، فما قيمة المميز (discriminant)؟', en: 'ACT test: If the equation is x² - 4x + 4 = 0, what is the discriminant value?' }, options: [ { ar: '0', en: '0' }, { ar: '16', en: '16' }, { ar: '-16', en: '-16' }, { ar: '4', en: '4' } ], correct: 0, answer: { ar: 'المميز = b² - 4ac = 16 - 16 = 0', en: 'The discriminant = b² - 4ac = 16 - 16 = 0' } }
+            ]
+        }
+    ]
+};
+
+// ==================== Helper Functions ====================
+function shuffleArray(array) {
+    const arr = [...array];
+    for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+}
+
+let examData;
+let correctAnswersMap = {};
+let currentLang = 'ar';
+let timeRemaining = 3600;
+let timerInterval;
+
+function prepareShuffledExam() {
+    examData = JSON.parse(JSON.stringify(originalExamData));
+    correctAnswersMap = {};
+    let globalIdx = 0;
+
+    examData.sections.forEach((section) => {
+        section.questions = shuffleArray(section.questions);
+        section.questions.forEach((q) => {
+            const optionsWithCorrect = q.options.map((opt, idx) => ({
+                option: opt,
+                isCorrect: idx === q.correct
+            }));
+
+            const shuffledOptions = shuffleArray(optionsWithCorrect);
+            q.options = shuffledOptions.map(o => o.option);
+            const newCorrectIndex = shuffledOptions.findIndex(o => o.isCorrect);
+            q.correct = newCorrectIndex;
+
+            correctAnswersMap[globalIdx] = String.fromCharCode(97 + newCorrectIndex);
+            globalIdx++;
+        });
+    });
+}
+
+function reshuffleExam() {
+    prepareShuffledExam();
+    renderExam();
+    document.querySelectorAll('input[type="radio"]:checked').forEach(r => r.checked = false);
+    document.getElementById('results-panel').classList.add('hidden');
+    document.querySelectorAll('.correct, .incorrect').forEach(el => {
+        el.classList.remove('correct', 'incorrect');
+    });
+    alert(currentLang === 'ar' ? '🔀 تم إعادة خلط الأسئلة والخيارات بنجاح!' : '🔀 Questions and options have been reshuffled successfully!');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function setLanguage(lang) {
+    currentLang = lang;
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+
+    document.getElementById('btn-ar').classList.toggle('active', lang === 'ar');
+    document.getElementById('btn-en').classList.toggle('active', lang === 'en');
+    document.body.classList.toggle('en-mode', lang === 'en');
+
+    document.querySelectorAll('[data-ar][data-en]').forEach(el => {
+        el.textContent = el.getAttribute(`data-${lang}`);
+    });
+
+    renderExam();
+}
+
+function renderExam() {
+    const container = document.getElementById('exam-content');
+    const labels = {
+        ar: { option: ['أ', 'ب', 'ج', 'د'], answer: '✅ الإجابة:' },
+        en: { option: ['A', 'B', 'C', 'D'], answer: '✅ Answer:' }
+    };
+    const lbl = labels[currentLang];
+    const isRTL = currentLang === 'ar';
+
+    let html = '';
+    let globalIdx = 0;
+
+    examData.sections.forEach((section) => {
+        html += `
+        <section class="bg-white p-6 rounded-xl shadow-lg">
+            <h2 class="text-xl font-bold mb-4 text-purple-700">${section.title[currentLang]}</h2>
+            <ol class="space-y-4 text-sm">`;
+
+        section.questions.forEach((q) => {
+            const borderSide = isRTL ? 'border-r-4 pr-4' : 'border-l-4 pl-4';
+            html += `
+                <li class="${borderSide} border-purple-500 py-2" id="q-${globalIdx}">
+                    <strong>${globalIdx + 1}.</strong> ${q.q[currentLang]}<br>`;
+
+            q.options.forEach((opt, oIdx) => {
+                const radioSide = isRTL ? 'mr-4 ml-2' : 'ml-4 mr-2';
+                html += `
+                    <label class="cursor-pointer block mt-1 ${isRTL ? 'mr-4' : 'ml-4'}">
+                        <input type="radio" name="q${globalIdx}" value="${String.fromCharCode(97 + oIdx)}" class="${radioSide}">
+                        ${lbl.option[oIdx]}) ${opt[currentLang]}
+                    </label>`;
+            });
+
+            html += `
+                    <div class="answer-box text-green-700 mt-2 font-medium hidden">
+                        ${lbl.answer} ${lbl.option[q.correct]}) ${q.options[q.correct][currentLang]} — ${q.answer[currentLang]}
+                    </div>
+                </li>`;
+            globalIdx++;
+        });
+
+        html += `
+            </ol>
+        </section>`;
+    });
+
+    container.innerHTML = html;
+}
+
+function startTimer() {
+    document.getElementById('timer-container').style.display = 'block';
+    timerInterval = setInterval(() => {
+        timeRemaining--;
+        const minutes = Math.floor(timeRemaining / 60);
+        const seconds = timeRemaining % 60;
+        const timerEl = document.getElementById('timer');
+        timerEl.textContent = `${minutes.toString().padStart(2,'0')}:${seconds.toString().padStart(2,'0')}`;
+        if (timeRemaining <= 300) timerEl.classList.add('timer-warning');
+        if (timeRemaining <= 0) {
+            clearInterval(timerInterval);
+            alert(currentLang === 'ar' ? "انتهى الوقت! سيتم تسليم الامتحان تلقائياً." : "Time's up! Exam will be submitted automatically.");
+            gradeExam();
+        }
+    }, 1000);
+}
+
+function toggleAnswers() {
+    document.querySelectorAll('.answer-box').forEach(el => el.classList.toggle('hidden'));
+}
+
+function gradeExam() {
+    clearInterval(timerInterval);
+    let correctCount = 0;
+    let secScores = [0, 0, 0, 0, 0];
+
+    for (let i = 0; i < 50; i++) {
+        const selected = document.querySelector(`input[name="q${i}"]:checked`);
+        const li = document.getElementById(`q-${i}`);
+        const correctAnswer = correctAnswersMap[i];
+
+        if (li) {
+            const isCorrect = selected && selected.value === correctAnswer;
+            if (isCorrect) {
+                correctCount++;
+                li.classList.add('correct');
+                li.classList.remove('incorrect');
+                secScores[Math.floor(i / 10)]++;
+            } else {
+                li.classList.add('incorrect');
+                li.classList.remove('correct');
+            }
+        }
+    }
+
+    const score = correctCount; 
+    const successRate = Math.round((score / 50) * 100);
+
+    document.getElementById('res-total').textContent = `${score} / 50`;
+    document.getElementById('res-name').textContent = document.getElementById('studentName').value || (currentLang === 'ar' ? 'طالب' : 'Student');
+    document.getElementById('res-date').textContent = document.getElementById('examDate').value || new Date().toLocaleDateString(currentLang === 'ar' ? 'ar-AE' : 'en-US');
+
+    for (let i = 0; i < 5; i++) {
+        document.getElementById(`sec${i + 1}-score`).textContent = `${secScores[i]}/10`;
+    }
+
+    const badge = document.getElementById('success-badge');
+    const percent = document.getElementById('success-percent');
+    percent.textContent = `${successRate}%`;
+
+    if (currentLang === 'ar') {
+        if (successRate >= 90) { badge.textContent = 'ممتاز'; badge.className = 'success-badge grade-excellent'; }
+        else if (successRate >= 75) { badge.textContent = 'جيد جداً'; badge.className = 'success-badge grade-good'; }
+        else if (successRate >= 50) { badge.textContent = 'جيد'; badge.className = 'success-badge grade-pass'; }
+        else { badge.textContent = 'يحتاج تحسين'; badge.className = 'success-badge grade-fail'; }
+    } else {
+        if (successRate >= 90) { badge.textContent = 'Excellent'; badge.className = 'success-badge grade-excellent'; }
+        else if (successRate >= 75) { badge.textContent = 'Very Good'; badge.className = 'success-badge grade-good'; }
+        else if (successRate >= 50) { badge.textContent = 'Good'; badge.className = 'success-badge grade-pass'; }
+        else { badge.textContent = 'Needs Improvement'; badge.className = 'success-badge grade-fail'; }
+    }
+
+    document.getElementById('results-panel').classList.remove('hidden');
+    document.getElementById('results-panel').scrollIntoView({ behavior: 'smooth' });
+    document.getElementById('sendEmailBtn').classList.remove('hidden');
+}
+
+function sendResultsToEmail() {
+    const name = document.getElementById('studentName').value.trim();
+    if (!name) {
+        alert(currentLang === 'ar' ? '⚠️ يرجى إدخال اسم الطالب أولاً قبل إرسال النتائج.' : '⚠️ Please enter the student name before sending results.');
+        document.getElementById('studentName').focus();
+        return;
+    }
+
+    const btn = document.getElementById('sendEmailBtn');
+    const status = document.getElementById('emailStatus');
+    btn.disabled = true;
+    btn.textContent = currentLang === 'ar' ? '⏳ جاري الإرسال...' : '📤 Sending...';
+
+    const studentClass = document.getElementById('studentClass').value || 'N/A';
+    const date = document.getElementById('examDate').value || new Date().toLocaleDateString();
+    const score = document.getElementById('res-total').textContent;
+    const successRate = document.getElementById('success-percent').textContent;
+    const badge = document.getElementById('success-badge').textContent;
+
+    const sectionNames = {
+        ar: ['المعادلات التربيعية وجذور الدوال', 'عدد الحلول الحقيقية', 'تقدير الحلول والآلة الحاسبة', 'تطبيقات حركة المقذوفات', 'المسائل المتقدمة'],
+        en: ['Quadratic Equations and Function Roots', 'Number of Real Solutions', 'Estimating Solutions and Calculator', 'Projectile Motion Applications', 'Advanced Problems']
+    };
+    const currentSectionNames = sectionNames[currentLang];
+
+    let answersHTML = `<div style="font-family: 'Segoe UI', Tahoma, Arial, sans-serif; direction: ${currentLang === 'ar' ? 'rtl' : 'ltr'};">
+        <div style="background: linear-gradient(135deg, #8b5cf6, #ec4899); color: white; padding: 20px; border-radius: 10px 10px 0 0; text-align: center;">
+            <h2 style="margin: 0; font-size: 22px;">📝 ${currentLang === 'ar' ? 'نتيجة امتحان حل المعادلات التربيعية' : 'Solving Quadratic Equations Exam Result'}</h2>
+        </div>
+        <div style="background: #f5f3ff; padding: 15px; border: 1px solid #e9d5ff;">
+            <table style="width: 100%; border-collapse: collapse;">
+                <tr><td style="padding: 8px; font-weight: bold; color: #7c3aed;">${currentLang === 'ar' ? '👤 الاسم:' : '👤 Name:'}</td><td style="padding: 8px;">${name}</td><td style="padding: 8px; font-weight: bold; color: #7c3aed;">${currentLang === 'ar' ? '🏫 الشعبة:' : '🏫 Class:'}</td><td style="padding: 8px;">${studentClass}</td></tr>
+                <tr><td style="padding: 8px; font-weight: bold; color: #7c3aed;">${currentLang === 'ar' ? '📅 التاريخ:' : '📅 Date:'}</td><td style="padding: 8px;">${date}</td><td style="padding: 8px; font-weight: bold; color: #7c3aed;">${currentLang === 'ar' ? '🏆 التقدير:' : '🏆 Grade:'}</td><td style="padding: 8px;">${badge}</td></tr>
+            </table>
+        </div>
+        <div style="background: white; padding: 20px; text-align: center; border-bottom: 2px solid #e5e7eb;">
+            <div style="display: inline-block; margin: 0 15px;"><div style="font-size: 32px; font-weight: bold; color: #8b5cf6;">${score}</div><div style="color: #6b7280; font-size: 13px;">${currentLang === 'ar' ? 'الدرجة الكلية' : 'Total Score'}</div></div>
+            <div style="display: inline-block; margin: 0 15px;"><div style="font-size: 32px; font-weight: bold; color: #10b981;">${successRate}%</div><div style="color: #6b7280; font-size: 13px;">${currentLang === 'ar' ? 'نسبة النجاح' : 'Success Rate'}</div></div>
+        </div>
+        <h3 style="background: #f3f4f6; padding: 12px; margin: 0; color: #1f2937; border-bottom: 2px solid #d1d5db;">📝 ${currentLang === 'ar' ? 'تفاصيل الإجابات' : 'Answer Details'}</h3>
+        <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+            <thead><tr style="background: #8b5cf6; color: white;">
+                <th style="padding: 10px; border: 1px solid #7c3aed; width: 8%;">#</th>
+                <th style="padding: 10px; border: 1px solid #7c3aed; width: 32%;">${currentLang === 'ar' ? 'القسم' : 'Section'}</th>
+                <th style="padding: 10px; border: 1px solid #7c3aed; width: 15%;">${currentLang === 'ar' ? 'إجابة الطالب' : 'Student Answer'}</th>
+                <th style="padding: 10px; border: 1px solid #7c3aed; width: 15%;">${currentLang === 'ar' ? 'الصحيحة' : 'Correct'}</th>
+                <th style="padding: 10px; border: 1px solid #7c3aed; width: 15%;">${currentLang === 'ar' ? 'النتيجة' : 'Status'}</th>
+            </tr></thead><tbody>`;
+
+    let secScoresEmail = [0, 0, 0, 0, 0];
+    for (let i = 0; i < 50; i++) {
+        const selected = document.querySelector(`input[name="q${i}"]:checked`);
+        const selectedValue = selected ? selected.value.toUpperCase() : '-';
+        const correctValue = correctAnswersMap[i].toUpperCase();
+        const isCorrect = selectedValue === correctValue;
+        const sectionIndex = Math.floor(i / 10);
+        if (isCorrect) secScoresEmail[sectionIndex]++;
+
+        const rowBg = i % 2 === 0 ? '#f9fafb' : '#ffffff';
+        const statusBg = isCorrect ? '#dcfce7' : '#fee2e2';
+        const statusColor = isCorrect ? '#166534' : '#991b1b';
+        const statusIcon = isCorrect ? '✅' : '❌';
+        const statusText = isCorrect ? (currentLang === 'ar' ? 'صحيح' : 'Correct') : (currentLang === 'ar' ? 'خطأ' : 'Wrong');
+
+        answersHTML += `<tr style="background: ${rowBg};">
+            <td style="padding: 8px; border: 1px solid #e5e7eb; text-align: center; font-weight: bold;">${i + 1}</td>
+            <td style="padding: 8px; border: 1px solid #e5e7eb;">${currentSectionNames[sectionIndex]}</td>
+            <td style="padding: 8px; border: 1px solid #e5e7eb; text-align: center; font-weight: bold;">${selectedValue}</td>
+            <td style="padding: 8px; border: 1px solid #e5e7eb; text-align: center; font-weight: bold; color: #059669;">${correctValue}</td>
+            <td style="padding: 8px; border: 1px solid #e5e7eb; text-align: center; background: ${statusBg}; color: ${statusColor}; font-weight: bold;">${statusIcon} ${statusText}</td>
+        </tr>`;
+    }
+
+    answersHTML += `</tbody></table>
+        <h3 style="background: #f3f4f6; padding: 12px; margin: 0; color: #1f2937; border-bottom: 2px solid #d1d5db; border-top: 3px solid #8b5cf6;">📊 ${currentLang === 'ar' ? 'تفصيل الأداء' : 'Performance Breakdown'}</h3>
+        <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+            <thead><tr style="background: #7c3aed; color: white;">
+                <th style="padding: 10px; border: 1px solid #6d28d9;">${currentLang === 'ar' ? 'القسم' : 'Section'}</th>
+                <th style="padding: 10px; border: 1px solid #6d28d9; width: 20%;">${currentLang === 'ar' ? 'النتيجة' : 'Score'}</th>
+                <th style="padding: 10px; border: 1px solid #6d28d9; width: 20%;">${currentLang === 'ar' ? 'النسبة' : 'Percentage'}</th>
+            </tr></thead><tbody>`;
+
+    for (let i = 0; i < 5; i++) {
+        const percentage = Math.round((secScoresEmail[i] / 10) * 100);
+        const barColor = percentage >= 75 ? '#10b981' : percentage >= 50 ? '#f59e0b' : '#ef4444';
+        const rowBg = i % 2 === 0 ? '#f9fafb' : '#ffffff';
+        answersHTML += `<tr style="background: ${rowBg};">
+            <td style="padding: 10px; border: 1px solid #e5e7eb; font-weight: 600;">${currentSectionNames[i]}</td>
+            <td style="padding: 10px; border: 1px solid #e5e7eb; text-align: center; font-weight: bold; color: #8b5cf6;">${secScoresEmail[i]} / 10</td>
+            <td style="padding: 10px; border: 1px solid #e5e7eb;">
+                <div style="background: #e5e7eb; border-radius: 10px; overflow: hidden; height: 20px; position: relative;">
+                    <div style="background: ${barColor}; width: ${percentage}%; height: 100%;"></div>
+                    <span style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 11px; font-weight: bold; color: #1f2937;">${percentage}%</span>
+                </div>
+            </td>
+        </tr>`;
+    }
+
+    answersHTML += `</tbody></table>
+        <div style="background: linear-gradient(135deg, #fef3c7, #fde68a); padding: 15px; border-radius: 0 0 10px 10px; border-top: 2px solid #f59e0b;">
+            <p style="margin: 0; color: #78350f; text-align: center; font-size: 13px;">💡 <strong>${currentLang === 'ar' ? 'ملاحظة:' : 'Note:'}</strong> ${currentLang === 'ar' ? 'تم إرسال هذا التقرير تلقائياً من منصة 4U التعليمية | Mr. Mohammed Hesham' : 'This report was automatically sent from 4U Educational Platform | Mr. Mohammed Hesham'}</p>
+        </div></div>`;
+
+    const templateParams = {
+        to_email: TARGET_EMAIL,
+        student_name: name,
+        student_class: studentClass,
+        exam_date: date,
+        total_score: score,
+        success_rate: successRate,
+        grade: badge,
+        answers_table: answersHTML
+    };
+
+    emailjs.send(SERVICE_ID, TEMPLATE_ID, templateParams)
+        .then(() => {
+            status.textContent = currentLang === 'ar' ? '✅ تم إرسال النتائج بنجاح!' : '✅ Results sent successfully!';
+            status.style.color = '#059669';
+            btn.textContent = currentLang === 'ar' ? '✓ تم الإرسال' : '✓ Sent';
+        })
+        .catch(err => {
+            status.textContent = currentLang === 'ar' ? '❌ فشل الإرسال، تحقق من الاتصال أو إعدادات EmailJS' : '❌ Failed to send, check connection or EmailJS settings';
+            status.style.color = '#dc2626';
+            btn.disabled = false;
+            btn.textContent = currentLang === 'ar' ? '📧 إعادة المحاولة' : '📧 Retry Send';
+            console.error('EmailJS Error:', err);
+        });
+}
+
+// Initialize
+window.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('examDate').valueAsDate = new Date();
+    prepareShuffledExam();
+    renderExam();
+    startTimer();
+});
+</script>
+</body>
+</html>
